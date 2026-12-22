@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Meridian · Time Zone Converter</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<header><nav><b><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.3"><g transform="rotate(32 18 18)"><circle cx="18" cy="18" r="15"/><ellipse cx="18" cy="18" rx="7" ry="15"/><path d="M3 18H33M6 9Q18 15 30 9M6 27Q18 21 30 27"/></g></svg>Meridian</b><span id="live"></span><button id="theme" aria-label="Switch theme"></button></nav></header>
+<main><section><h1>Time zone converter</h1><button id="now">Now</button></section>
+<form><span id="wand"></span><input id="query" autocomplete="off" aria-label="Enter a date, time and zone" placeholder="Try “26 Dec 3 AM - 4 AM PST”"><button type="button" id="photo" title="Read a screenshot" aria-label="Read a screenshot"></button><input hidden type="file" accept="image/*" id="file"><button id="convert">Convert</button></form>
+<div id="message" role="status"></div>
+<section class="toolbar"><div id="tabs"><button id="single">Single time</button><button id="range">Time window</button></div><button id="all">Copy all</button></section>
+<div id="cards"></div>
+<footer><span id="safe">Local conversion</span><span id="dst">Auto DST</span></footer>
+</main><div id="toast" role="status"></div>
+<script src="time.js"></script><script src="app.js"></script></body></html>
