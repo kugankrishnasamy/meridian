@@ -61,3 +61,28 @@ article{padding:12px 8px 12px 25%;min-height:104px;display:grid;grid-template-co
 @media(max-width:355px){.meta span{display:none}.art{width:17%}article{padding-left:17%}.date{white-space:normal}h1{font-size:1.2rem}}
 .kind{width:36px;font-size:.78rem;color:var(--dim)}
 @media(max-width:740px){.kind{display:none}.times:has(.edit+.edit) .edit+.edit{border-top:1px solid var(--line);border-radius:0}}
+
+#guide,.rail{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#guide{font-size:.84rem;color:var(--dim);margin-bottom:6px}
+#resetShift{color:var(--accent);font-size:.83rem;white-space:nowrap}
+#resetShift:disabled,.rail button:disabled{opacity:.48}
+.toolbar{margin:20px 0 2px}
+#cards article{border-radius:15px 15px 0 0;min-height:86px;padding-block:8px;border-bottom:0}
+#cards{gap:0}
+.rail{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 15px 15px;margin-bottom:14px;padding:0 6px 8px;min-width:0}
+.rail button{font-size:.82rem;min-height:50px;width:40px;flex:none}
+.track{height:62px;position:relative;overflow:hidden;border-radius:9px;flex:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;isolation:isolate}
+.track:active{cursor:grabbing}
+.tape{position:absolute;left:50%;height:100%;pointer-events:none}
+.tape span{position:absolute;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;width:60px;height:100%;background:#343449;color:#faf9ff;border-right:1px solid #ffffff19;font-size:1.15rem;font-weight:600}
+.tape small{font-size:.75rem;font-weight:500;color:#cfcee4}
+.tape .night{background:#1e2640;color:#afc5ff}
+.tape .mid{background:#414575}
+.light .tape span{background:#edeaf9;color:#262141;border-color:white}
+.light .tape small{color:#494267}
+.light .tape .night{background:#c6d5fa}
+.needle{position:absolute;inset:0 auto 0 50%;width:3px;background:var(--accent);transform:translateX(-50%);pointer-events:none;box-shadow:0 0 0 1px #17142755}
+.needle:after{content:'';position:absolute;top:0;left:-6px;border:8px solid transparent;border-top:9px solid var(--accent)}
+.tape span{padding-bottom:3px}
+@media(max-width:740px){#cards article{min-height:91px}.rail{gap:2px;padding-inline:3px}#guide{font-size:.78rem}.track{height:64px}.rail button{width:37px}#guide span{max-width:65%}}
+.needle{background:linear-gradient(var(--accent) 0 14%,#b59aff30 14% 85%,var(--accent) 85%);box-shadow:none}

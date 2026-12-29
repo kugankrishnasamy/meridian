@@ -21,6 +21,13 @@ function minutes(s,ap){
  return (+m[1]%(ap?12:24)+(ap==='PM'?12:0))*60+(+m[2]||0)
 }
 function parse(str,now=Date.now()){
+ const compact=str.trim().match(/^(\d{2})(\d{2})\s+(\d{2})(\d{2})\s*([a-z ]*)$/i)
+ if(compact){
+  const [,d,m,h,min,z]=compact
+  const zone=z.trim().toUpperCase()||'MYT'
+  if(!/^(MYT|MALAYSIA|KL|KUALA LUMPUR|PST|PDT|PT|PACIFIC|LONDON|UK|GMT|BST|UTC|Z)$/.test(zone))throw Error('Check the time zone.')
+  str=d+'/'+m+' '+h+':'+min+' '+zone
+ }
  let s=str.toUpperCase().replace(/[–—−]/g,'-').replace(/([AP])\.?\s*M\.?/g,'$1M').replace(/(\d)(?:ST|ND|RD|TH)\b/g,'$1').replace(/,/g,' ')
  const zone=s.match(/(?:^|[^A-Z])(MYT|MALAYSIA|KUALA LUMPUR|KL|PACIFIC|PST|PDT|PT|LONDON|UK|GMT|BST|UTC|Z)\b/)?.[1]||'MYT'
  const i=/^(PST|PT|PDT|PACIFIC)$/.test(zone)?1:/^(LONDON|UK|GMT|BST)$/.test(zone)?2:/^(UTC|Z)$/.test(zone)?3:0
@@ -46,3 +53,4 @@ function parse(str,now=Date.now()){
  }
  return {i,ts,zone}
 }
+

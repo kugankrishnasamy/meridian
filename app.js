@@ -31,55 +31,73 @@ async function copy(i){
  catch{window.prompt('Copy converted time',s)}
 }
 $('all').onclick=()=>copy()
-// Keep a fixed reference while dragging. Manual edits set a new reference.
-$('cards').insertAdjacentHTML('beforebegin', `
-<style>
-#scrub{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:0 10px;margin:0 0 12px;color:var(--dim);font-size:.82rem}
-#scrub button{border:1px solid var(--line);background:var(--panel);font-size:.86rem}
-#scrub button:hover{background:var(--hover)}
-#scrub button:disabled{opacity:.45}
-#scrub .scale{grid-column:2;display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
-#scrub #resetShift{border:none;color:var(--accent);background:none;min-height:30px;font-size:.82rem}
-#shift{width:100%;margin:0;height:40px;cursor:grab;accent-color:var(--accent);touch-action:pan-y;background:linear-gradient(var(--dim),var(--dim)) center/1px 24px no-repeat}
-#shift:active{cursor:grabbing}
-.toolbar{margin-bottom:8px}
-</style>
-<div id="scrub">
-  <div class="scale"><span>−12h</span><button id="resetShift" title="Restore the original time">Shift time</button><span>+12h</span></div>
-  <button id="earlier" aria-label="One minute earlier">−1m</button>
-  <input id="shift" type="range" min="-720" max="720" step="1" value="0" aria-label="Shift all times in minutes">
-  <button id="later" aria-label="One minute later">+1m</button>
-</div>`)
-const slider=$('shift')
-let reference=[],paint=0
-function showShift(n){
- const amount=Math.floor(Math.abs(n)/60)+'h '+pad(Math.abs(n)%60)+'m'
- $('resetShift').textContent=n?(n<0?'−':'+')+amount+' · Reset':'Shift time'
- slider.setAttribute('aria-valuetext',n?amount+(n<0?' earlier':' later'):'Original time')
- $('earlier').disabled=n===-720
- $('later').disabled=n===720
-}
-function moveShift(n){
- slider.value=n
- n=Number(slider.value)
- ts=reference.map(t=>t+n*60000)
- showShift(n)
- message()
- $('query').value=''
- if(!paint)paint=requestAnimationFrame(()=>{paint=0;render(null,true)})
-}
-slider.oninput=()=>moveShift(slider.value)
-$('earlier').onclick=()=>moveShift(+slider.value-1)
-$('later').onclick=()=>moveShift(+slider.value+1)
-$('resetShift').onclick=()=>moveShift(0)
+let reference=[],paint=0,drag=null
+$('cards').insertAdjacentHTML('beforebegin',`<div id="guide"><span>Drag any timeline to shift all zones</span><button id="resetShift">Reset</button></div>`)
+const rails=names.map((name,i)=>{
+ const el=document.createElement('div')
+ el.className='rail'
+ el.innerHTML=`<button aria-label="One minute earlier in ${name}">−1m</button>
+ <div class="track" tabindex="0" role="slider" aria-label="${name} timeline" aria-valuemin="-720" aria-valuemax="720">
+ <div class="tape" aria-hidden="true"></div><div class="needle"></div></div>
+ <button aria-label="One minute later in ${name}">+1m</button>`
+ const track=el.children[1],tape=track.firstElementChild
+ const delta=()=>Math.round((ts[0]-reference[0])/60000)
+ const shift=minutes=>{
+   const n=Math.max(-720,Math.min(720,minutes))
+   ts=reference.map(t=>t+n*60000)
+   message();$('query').value=''
+   if(!paint)paint=requestAnimationFrame(()=>{paint=0;render(null,true)})
+ }
+ el.firstElementChild.onclick=()=>shift(delta()-1)
+ el.lastElementChild.onclick=()=>shift(delta()+1)
+ track.onkeydown=e=>{
+  const n=delta(),target={ArrowRight:n+1,ArrowLeft:n-1,ArrowUp:n+1,ArrowDown:n-1,PageUp:n+60,PageDown:n-60,Home:-720,End:720}[e.key]
+  if(typeof target==='number'){e.preventDefault();shift(target)}
+ }
+ track.onpointerdown=e=>{
+  if(e.button!==0||drag)return
+  track.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX,n:delta(),moved:false}
+ }
+ track.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  const dx=drag.x-e.clientX
+  if(Math.abs(dx)>3)drag.moved=true
+  if(drag.moved)shift(drag.n+Math.round(dx))
+ }
+ track.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return
+  const rect=track.getBoundingClientRect()
+  if(!drag.moved)shift(drag.n+Math.round(e.clientX-rect.left-rect.width/2))
+  drag=null
+ }
+ track.onlostpointercapture=track.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
+ let base
+ function update(){
+  const n=delta(),h=Math.floor(ts[0]/hour)
+  if(base!==h){
+   base=h
+   tape.innerHTML=Array.from({length:21},(_,j)=>{
+    const w=wall((h+j-10)*hour,i),d=new Date(w),v=d.getUTCHours()
+    return `<span class="${v<7||v>=19?'night':''} ${v===0?'mid':''}" style="left:${(j-10)*60-30}px">${v%12||12}<small>${v===0?d.getUTCDate()+' '+d.toLocaleString('en-GB',{month:'short',timeZone:'UTC'}):period(w)}</small></span>`
+   }).join('')
+  }
+  tape.style.transform='translateX('+(-Math.round((ts[0]-h*hour)/60000))+'px)'
+  track.setAttribute('aria-valuenow',n)
+  track.setAttribute('aria-valuetext',ts.map(t=>stamp(t,i)).join(' to '))
+  el.firstElementChild.disabled=n<=-720
+  el.lastElementChild.disabled=n>=720
+ }
+ return {el,update,shift}
+})
+$('resetShift').onclick=()=>rails[0].shift(0)
 function render(keep,shifting=false){
  if(!shifting){
-   cancelAnimationFrame(paint)
-   paint=0
-   reference=ts.slice()
-   slider.value=0
-   showShift(0)
+  cancelAnimationFrame(paint);paint=0;reference=ts.slice()
  }
+ const distance=Math.round((ts[0]-reference[0])/60000)
+ $('resetShift').disabled=!distance
+ $('resetShift').textContent=distance?(distance>0?'+':'−')+Math.floor(Math.abs(distance)/60)+'h '+pad(Math.abs(distance)%60)+'m · Reset':'Reset'
  $('single').setAttribute('aria-pressed',ts.length===1)
  $('range').setAttribute('aria-pressed',ts.length===2)
  const html=names.map((name,i)=>{
@@ -89,11 +107,14 @@ function render(keep,shifting=false){
  return `<div class="edit" data-zone="${i}" data-k="${k}"><label class="date">${ts.length===2?'<span class="kind">'+(k?'End':'Start')+'</span>':icon('date')}${dateFmt.format(w)}<input aria-label="${label} date" type="date" value="${iso(w)}" min="1970-01-01" max="2099-12-31"><span class="tag">${delta?(delta>0?'+':'')+delta+' day'+(Math.abs(delta)>1?'s':''):''}${k&&offset(t,i)!==n?' '+abbr(t,i):''}</span></label><input class="time" aria-label="${label} time" value="${clock(w)}" maxlength="8" autocomplete="off"><div class="ap"><select aria-label="${label} AM or PM"><option>AM</option><option ${period(w)==='PM'?'selected':''}>PM</option></select>${icon('down')}</div></div>${other?`<button class="fold" data-k="${k}" data-zone="${i}" data-t="${other}">${k?'End':ts.length===2?'Start':'Repeated hour'} · ${abbr(t,i)} · Use ${abbr(other,i)}</button>`:''}`
  }).join('')}</div><button class="copy" data-zone="${i}" aria-label="Copy ${name}">${icon('all')}</button></article>`
  }).join('')
- if(!keep){$('cards').innerHTML=html;return}
+
  const tmp=document.createElement('div');tmp.innerHTML=html
- const active=keep.closest('article')
+ const active=keep?.closest('article')
+ const prevs=$('cards').querySelectorAll('article')
  Array.from(tmp.children).forEach((card,j)=>{
- const prev=$('cards').children[j]
+ const prev=prevs[j]
+ rails[j].update()
+ if(!prev){$('cards').append(card,rails[j].el);return}
  if(prev!==active)prev.replaceWith(card)
  else{
  prev.querySelector('.meta').innerHTML=card.querySelector('.meta').innerHTML
@@ -165,4 +186,5 @@ async function readImage(file){
 }
 $('file').onchange=e=>readImage(e.target.files[0])
 document.addEventListener('paste',e=>{const f=e.clipboardData.files[0];if(f?.type.startsWith('image/')){e.preventDefault();readImage(f)}})
+
 
