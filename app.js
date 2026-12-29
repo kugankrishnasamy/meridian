@@ -32,18 +32,18 @@ async function copy(i){
 }
 $('all').onclick=()=>copy()
 let reference=[],paint=0,drag=null
-$('cards').insertAdjacentHTML('beforebegin',`<div id="guide"><span>Drag any timeline to shift all zones</span><button id="resetShift">Reset</button></div>`)
+$('cards').insertAdjacentHTML('beforebegin',`<div id="guide"><div style="display:flex;gap:6px"><button id="backDay" style="padding:0 8px;border:1px solid var(--line)">−24h</button><button id="nextDay" style="padding:0 8px;border:1px solid var(--line)">+24h</button></div><button id="resetShift">Reset</button></div>`)
 const rails=names.map((name,i)=>{
  const el=document.createElement('div')
  el.className='rail'
  el.innerHTML=`<button aria-label="One minute earlier in ${name}">−1m</button>
- <div class="track" tabindex="0" role="slider" aria-label="${name} timeline" aria-valuemin="-720" aria-valuemax="720">
+ <div class="track" tabindex="0" role="slider" aria-label="${name} timeline">
  <div class="tape" aria-hidden="true"></div><div class="needle"></div></div>
  <button aria-label="One minute later in ${name}">+1m</button>`
  const track=el.children[1],tape=track.firstElementChild
  const delta=()=>Math.round((ts[0]-reference[0])/60000)
  const shift=minutes=>{
-   const n=Math.max(-720,Math.min(720,minutes))
+   const n=minutes
    ts=reference.map(t=>t+n*60000)
    message();$('query').value=''
    if(!paint)paint=requestAnimationFrame(()=>{paint=0;render(null,true)})
@@ -51,7 +51,7 @@ const rails=names.map((name,i)=>{
  el.firstElementChild.onclick=()=>shift(delta()-1)
  el.lastElementChild.onclick=()=>shift(delta()+1)
  track.onkeydown=e=>{
-  const n=delta(),target={ArrowRight:n+1,ArrowLeft:n-1,ArrowUp:n+1,ArrowDown:n-1,PageUp:n+60,PageDown:n-60,Home:-720,End:720}[e.key]
+  const n=delta(),target={ArrowRight:n+1,ArrowLeft:n-1,ArrowUp:n+1,ArrowDown:n-1,PageUp:n+60,PageDown:n-60,Home:n-1440,End:n+1440}[e.key]
   if(typeof target==='number'){e.preventDefault();shift(target)}
  }
  track.onpointerdown=e=>{
@@ -85,11 +85,13 @@ const rails=names.map((name,i)=>{
   tape.style.transform='translateX('+(-Math.round((ts[0]-h*hour)/60000))+'px)'
   track.setAttribute('aria-valuenow',n)
   track.setAttribute('aria-valuetext',ts.map(t=>stamp(t,i)).join(' to '))
-  el.firstElementChild.disabled=n<=-720
-  el.lastElementChild.disabled=n>=720
+  track.setAttribute('aria-valuemin',n-1440)
+  track.setAttribute('aria-valuemax',n+1440)
  }
- return {el,update,shift}
+ return {el,update,shift,delta}
 })
+$('backDay').onclick=()=>rails[0].shift(rails[0].delta()-1440)
+$('nextDay').onclick=()=>rails[0].shift(rails[0].delta()+1440)
 $('resetShift').onclick=()=>rails[0].shift(0)
 function render(keep,shifting=false){
  if(!shifting){
@@ -97,7 +99,7 @@ function render(keep,shifting=false){
  }
  const distance=Math.round((ts[0]-reference[0])/60000)
  $('resetShift').disabled=!distance
- $('resetShift').textContent=distance?(distance>0?'+':'−')+Math.floor(Math.abs(distance)/60)+'h '+pad(Math.abs(distance)%60)+'m · Reset':'Reset'
+ $('resetShift').textContent=distance?(distance>0?'+':'−')+(Math.abs(distance)>=1440?Math.floor(Math.abs(distance)/1440)+'d ':'')+Math.floor(Math.abs(distance)%1440/60)+'h '+pad(Math.abs(distance)%60)+'m · Reset':'Reset'
  $('single').setAttribute('aria-pressed',ts.length===1)
  $('range').setAttribute('aria-pressed',ts.length===2)
  const html=names.map((name,i)=>{
@@ -186,5 +188,6 @@ async function readImage(file){
 }
 $('file').onchange=e=>readImage(e.target.files[0])
 document.addEventListener('paste',e=>{const f=e.clipboardData.files[0];if(f?.type.startsWith('image/')){e.preventDefault();readImage(f)}})
+
 
 
