@@ -31,7 +31,55 @@ async function copy(i){
  catch{window.prompt('Copy converted time',s)}
 }
 $('all').onclick=()=>copy()
-function render(keep){
+// Keep a fixed reference while dragging. Manual edits set a new reference.
+$('cards').insertAdjacentHTML('beforebegin', `
+<style>
+#scrub{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:0 10px;margin:0 0 12px;color:var(--dim);font-size:.82rem}
+#scrub button{border:1px solid var(--line);background:var(--panel);font-size:.86rem}
+#scrub button:hover{background:var(--hover)}
+#scrub button:disabled{opacity:.45}
+#scrub .scale{grid-column:2;display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
+#scrub #resetShift{border:none;color:var(--accent);background:none;min-height:30px;font-size:.82rem}
+#shift{width:100%;margin:0;height:40px;cursor:grab;accent-color:var(--accent);touch-action:pan-y;background:linear-gradient(var(--dim),var(--dim)) center/1px 24px no-repeat}
+#shift:active{cursor:grabbing}
+.toolbar{margin-bottom:8px}
+</style>
+<div id="scrub">
+  <div class="scale"><span>−12h</span><button id="resetShift" title="Restore the original time">Shift time</button><span>+12h</span></div>
+  <button id="earlier" aria-label="One minute earlier">−1m</button>
+  <input id="shift" type="range" min="-720" max="720" step="1" value="0" aria-label="Shift all times in minutes">
+  <button id="later" aria-label="One minute later">+1m</button>
+</div>`)
+const slider=$('shift')
+let reference=[],paint=0
+function showShift(n){
+ const amount=Math.floor(Math.abs(n)/60)+'h '+pad(Math.abs(n)%60)+'m'
+ $('resetShift').textContent=n?(n<0?'−':'+')+amount+' · Reset':'Shift time'
+ slider.setAttribute('aria-valuetext',n?amount+(n<0?' earlier':' later'):'Original time')
+ $('earlier').disabled=n===-720
+ $('later').disabled=n===720
+}
+function moveShift(n){
+ slider.value=n
+ n=Number(slider.value)
+ ts=reference.map(t=>t+n*60000)
+ showShift(n)
+ message()
+ $('query').value=''
+ if(!paint)paint=requestAnimationFrame(()=>{paint=0;render(null,true)})
+}
+slider.oninput=()=>moveShift(slider.value)
+$('earlier').onclick=()=>moveShift(+slider.value-1)
+$('later').onclick=()=>moveShift(+slider.value+1)
+$('resetShift').onclick=()=>moveShift(0)
+function render(keep,shifting=false){
+ if(!shifting){
+   cancelAnimationFrame(paint)
+   paint=0
+   reference=ts.slice()
+   slider.value=0
+   showShift(0)
+ }
  $('single').setAttribute('aria-pressed',ts.length===1)
  $('range').setAttribute('aria-pressed',ts.length===2)
  const html=names.map((name,i)=>{
@@ -117,3 +165,4 @@ async function readImage(file){
 }
 $('file').onchange=e=>readImage(e.target.files[0])
 document.addEventListener('paste',e=>{const f=e.clipboardData.files[0];if(f?.type.startsWith('image/')){e.preventDefault();readImage(f)}})
+
