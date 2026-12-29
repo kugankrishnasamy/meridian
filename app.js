@@ -24,7 +24,7 @@ try{theme(localStorage.theme==='light')}catch{}
 $('theme').onclick=()=>theme(!document.documentElement.classList.contains('light'))
 const dateFmt=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const stamp=(t,i)=>{let w=wall(t,i);return dateFmt.format(w)+' '+clock(w)+' '+period(w)+' '+abbr(t,i)}
-function line(i){return names[i]+': '+ts.map(t=>stamp(t,i)).join(' – ')}
+function line(i){return ts.map(t=>stamp(t,i)).join(' – ')}
 async function copy(i){
  const s=i==null?names.map((_,j)=>line(j)).join('\n'):line(i)
  try{await navigator.clipboard.writeText(s);toast(i==null?'All zones copied':names[i]+' copied')}
@@ -188,6 +188,3 @@ async function readImage(file){
 }
 $('file').onchange=e=>readImage(e.target.files[0])
 document.addEventListener('paste',e=>{const f=e.clipboardData.files[0];if(f?.type.startsWith('image/')){e.preventDefault();readImage(f)}})
-
-
-
